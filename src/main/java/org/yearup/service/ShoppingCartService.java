@@ -50,7 +50,7 @@ public class ShoppingCartService {
             cartItem.setQuantity(1);
             shoppingCartRepository.save(cartItem);
         }else {
-            existing.setQuantity(existing.getQuantity());
+            existing.setQuantity(existing.getQuantity() + 1);
             shoppingCartRepository.save(existing);
         }
 

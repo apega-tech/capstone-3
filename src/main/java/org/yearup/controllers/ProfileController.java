@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.yearup.models.Profile;
 import org.yearup.models.User;
-import org.yearup.service.ProductService;
 import org.yearup.service.ProfileService;
 import org.yearup.service.UserService;
 

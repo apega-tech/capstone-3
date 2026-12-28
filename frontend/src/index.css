@@ -1,0 +1,56 @@
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@1,6..72,400&display=swap');
+@import 'tailwindcss';
+
+@theme {
+  --font-display: "Barlow Condensed", "Arial Narrow", Impact, sans-serif;
+  --font-marquee: "Anton", "Barlow Condensed", Impact, sans-serif;
+  --font-editorial: "Newsreader", Georgia, serif;
+  --font-sans: "Inter", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
+  --color-ink: #080807;
+  --color-panel: #171614;
+  --color-paper: #f2ebdd;
+  --color-muted: #a9a39a;
+  --color-amber: #e6a04b;
+  --color-line: #42382e;
+}
+
+@keyframes intro { 0%, 77% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes loader-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes needle { from { transform: rotate(-12deg); } to { transform: rotate(39deg); } }
+@keyframes drawer-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes dust-drift {
+  0%, 100% { opacity: 0; transform: translate(0, 0); }
+  32%, 69% { opacity: .6; }
+  100% { transform: translate(1.35vw, -1.5rem); }
+}
+@keyframes platter-spin { from { rotate: 0deg; } to { rotate: 360deg; } }
+@keyframes lamp-flicker { 0% { opacity: .15; } 18% { opacity: 1; } 34% { opacity: .35; } 52% { opacity: 1; } 68% { opacity: .6; } 100% { opacity: 1; } }
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
+  body { background: var(--color-ink); color: var(--color-paper); }
+  :where(button:not(:disabled), summary) { cursor: pointer; }
+
+  :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

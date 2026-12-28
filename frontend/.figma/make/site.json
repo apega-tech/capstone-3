@@ -1,0 +1,10 @@
+{
+  "description": "Browse and shop a curated vinyl collection, explore music stories, and enjoy an immersive digital listening room designed for music lovers.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

@@ -9,8 +9,8 @@ Built for Year Up Capstone 3 (The Record Store storefront) with a Java Spring Bo
 - Spring Boot (Web, Data JPA, Security with JWT)
 - MySQL
 - Maven
-- Insomnia and Swagger for API testing
-- HTML, CSS, and JavaScript front end
+- Insomnia for API testing
+- HTML, CSS, and JavaScript frontend
 
 ## Features
 - Register and log in with JWT authentication

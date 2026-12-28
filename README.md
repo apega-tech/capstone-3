@@ -10,7 +10,7 @@ Built for Year Up Capstone 3 (The Record Store storefront) with a Java Spring Bo
 - MySQL
 - Maven
 - Insomnia and Swagger for API testing
-- HTML, CSS, and JavaScript frontend
+- HTML, CSS, and JavaScript front end
 
 ## Features
 - Register and log in with JWT authentication
@@ -89,7 +89,6 @@ stock value is saved.
 
 ## Known Limitations
 
-- Shipping is always $0.00 and there is no payment processing.
 - There is no order history page yet.
 - Cart, profile, and checkout are for the USER role; admins manage products and categories.
 

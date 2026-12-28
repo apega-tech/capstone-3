@@ -9,7 +9,7 @@ Built for Year Up Capstone 3 (The Record Store storefront) with a Java Spring Bo
 - Spring Boot (Web, Data JPA, Security with JWT)
 - MySQL
 - Maven
-- Insomnia for API testing
+- Insomnia and Swagger for API testing
 - HTML, CSS, and JavaScript frontend
 
 ## Features
@@ -83,6 +83,11 @@ stock value is saved.
    already store a discount, so the database is ready.
 4. **Product image upload** — file storage plus an endpoint to update `image_url`.
 5. **Wishlist** — save records for later, using the same pattern as the shopping cart.
+
+## Live Demo
+- Design demo (Figma): https://photo-theory-09883011.figma.site/
+- Frontend (local): run `npm install` then `npm run dev` in `capstone-client-recordshop`, then open http://localhost:8443/
+- API (local): http://localhost:8080 — Swagger at http://localhost:8080/swagger-ui/index.html
 
 ## Author
 

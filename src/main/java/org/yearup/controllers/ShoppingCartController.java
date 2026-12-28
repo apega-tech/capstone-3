@@ -52,7 +52,7 @@ public class ShoppingCartController {
             return ResponseEntity.notFound().build();
         }
 
-        return new ResponseEntity<>(cart, HttpStatus.BAD_REQUEST);
+        return new ResponseEntity<>(cart, HttpStatus.CREATED);
     }
 
     @PutMapping("products/{productId}")

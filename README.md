@@ -45,6 +45,26 @@ Unit tests live in `src/test/java/org/yearup/service/ProductServiceTest.java` an
 
 ## Screenshots
 
+### Home page
+
+![Home page](images/home.png)
+
+### Discover
+
+![Discover crates](images/discover.png)
+
+### Receipt
+
+![Receipt checkout](images/receipt.png)
+
+### Insomnia API
+
+![Insomnia API tests](images/insomnia.png)
+
+### Swagger UI
+
+![Swagger UI](images/swagger.png)
+
 ## Interesting Code
 
 The most interesting part of this project was fixing two bugs in the starter code.

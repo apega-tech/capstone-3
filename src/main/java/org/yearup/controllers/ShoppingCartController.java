@@ -1,5 +1,6 @@
 package org.yearup.controllers;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org. springframework.web.bind.annotation.CrossOrigin;
@@ -51,7 +52,7 @@ public class ShoppingCartController {
             return ResponseEntity.notFound().build();
         }
 
-        return ResponseEntity.ok(cart);
+        return new ResponseEntity<>(cart, HttpStatus.BAD_REQUEST);
     }
 
     @PutMapping("products/{productId}")

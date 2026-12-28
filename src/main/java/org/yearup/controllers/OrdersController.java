@@ -1,5 +1,7 @@
 package org.yearup.controllers;
 
+import com.sun.net.httpserver.HttpsServer;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -32,9 +34,9 @@ public class OrdersController {
         Order order = orderService.checkout(user.getId());
 
         if (order == null) {
-            return ResponseEntity.notFound().build();
+            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
         }
 
-        return ResponseEntity.ok(order);
+        return new ResponseEntity<>(order, HttpStatus.CREATED);
     }
 }

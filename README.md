@@ -1,18 +1,22 @@
 # OFF THE RECORD
 
-An e-commerce application for a vinyl record store. Browse and search records, CDs, and music equipment, manage a shopping cart, update your profile, and check out.
+An e-commerce application for a vinyl record store. Browse and search records, CDs, and
+music equipment, manage a shopping cart, update your profile, and check out.
 
-Built for Year Up Capstone 3 (The Record Store storefront) with a Java Spring Boot back end and a MySQL database.
+Built for Year Up Capstone 3 (The Record Store storefront) with a Java Spring Boot back end,
+a MySQL database, and a React front end in the `frontend/` folder.
 
 ## Technologies
+
 - Java 17
 - Spring Boot (Web, Data JPA, Security with JWT)
 - MySQL
 - Maven
 - Insomnia and Swagger for API testing
-- HTML, CSS, and JavaScript front end
+- React, Vite, and Tailwind CSS front end (`frontend/`)
 
 ## Features
+
 - Register and log in with JWT authentication
 - Browse products by category: Vinyl Records, CDs, and Music Accessories
 - Search and filter products by category, price range, and subcategory
@@ -23,25 +27,39 @@ Built for Year Up Capstone 3 (The Record Store storefront) with a Java Spring Bo
   - Update quantities or clear the whole cart
 - User profile: view and update your own profile
 - Checkout: creates an order with line items at today's prices, then clears the cart
+- Front end: hero crate switch with generated music previews, tap-to-play listening
+  room, Discover crates under pendant lamps, shop and receipt checkout
 
 ## How to Run
-1. Open `database/create_database_recordshop.sql` in MySQL Workbench and run it. This creates the database, tables, categories, products, and demo users.
+
+1. Open `database/create_database_recordshop.sql` in MySQL Workbench and run it.
+   This creates the database, tables, categories, products, and demo users.
 2. In `src/main/resources/application.properties`, set your MySQL username and password.
 3. Run `ECommerceApplication` in IntelliJ IDEA.
 4. The API runs at http://localhost:8080
-5. Swagger UI: http://localhost:8080/swagger-ui/index.html — log in with POST /login, copy the token, click Authorize, and paste it.
-6. Open the front end and log in to shop.
+5. Swagger UI: http://localhost:8080/swagger-ui/index.html
+   Log in with POST /login, copy the token, click Authorize, and paste it.
+6. Front end: in a terminal, go into the `frontend/` folder, run `npm install`
+   the first time, then `npm run dev`. Open http://localhost:8443/
+7. Live design demo: https://photo-theory-09883011.figma.site/
 
 Demo logins (password `password` for all):
+
 - `user` — regular customer (cart, profile, checkout)
 - `admin` — administrator (product and category management)
 
 ## API Testing
-Import the Insomnia collection and run the folders in order, starting with `0 - Setup (Run First)`, then Categories, Bug Fixes, Cart, Profile, and Checkout.
 
-Note: this project uses only the `ResponseEntity` forms taught in our workbooks (`ok`, `notFound`, `noContent`), so create requests return 200 OK instead of 201 Created.
+Import the Insomnia collection and run the folders in order, starting with
+`0 - Setup (Run First)`, then Categories, Bug Fixes, Cart, Profile, and Checkout.
 
-Unit tests live in `src/test/java/org/yearup/service/ProductServiceTest.java` and cover product search filtering and the product stock update fix.
+Create requests return **201 Created**, empty-cart checkout returns **400 Bad Request**,
+missing items return 404, and role checks return 401/403. The full Insomnia
+collection passes **142/142 tests** (reset the database first, so the register
+test user does not already exist).
+
+Unit tests live in `src/test/java/org/yearup/service/ProductServiceTest.java` and cover
+product search filtering and the product stock update fix.
 
 ## Screenshots
 
@@ -86,9 +104,11 @@ stock value is saved.
 - `repository` — database access with Spring Data JPA
 - `models` — database entities and response objects
 - `security` — JWT login and role checks with `@PreAuthorize`
+- `frontend/` — React storefront (run with `npm run dev`, http://localhost:8443/)
 
 ## Known Limitations
 
+- Shipping is always $0.00 and there is no payment processing.
 - There is no order history page yet.
 - Cart, profile, and checkout are for the USER role; admins manage products and categories.
 
@@ -102,11 +122,6 @@ stock value is saved.
    already store a discount, so the database is ready.
 4. **Product image upload** — file storage plus an endpoint to update `image_url`.
 5. **Wishlist** — save records for later, using the same pattern as the shopping cart.
-
-## Live Demo
-- Design demo (Figma): https://photo-theory-09883011.figma.site/
-- Frontend (local): run `npm install` then `npm run dev` in `capstone-client-recordshop`, then open http://localhost:8443/
-- API (local): http://localhost:8080 — Swagger at http://localhost:8080/swagger-ui/index.html
 
 ## Author
 

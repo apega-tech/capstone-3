@@ -27,8 +27,16 @@ a MySQL database, and a React front end in the `frontend/` folder.
   - Update quantities or clear the whole cart
 - User profile: view and update your own profile
 - Checkout: creates an order with line items at today's prices, then clears the cart
-- Front end: hero crate switch with generated music previews, tap-to-play listening
-  room, Discover crates under pendant lamps, shop and receipt checkout
+- Front end page order: Hero → Discover → Shop → Listening Room → About strip
+  - Hero: silent left/right arrows cycle all 8 records in the crate, vinyl halfway out,
+    fast switch motion, no record strip giving the catalogue away
+  - Discover: genre crates under warm pendant lamps matched to the hero lamp; hover
+    lights the crate, lifts the sleeve, and slides the vinyl halfway out
+  - Shop: sticky left sidebar filters (search, genre, artist, price, sort, in-stock),
+    product grid on the right, hover pulls vinyl halfway out, shipping always $0.00,
+    receipt-style checkout
+  - Listening Room (Drop the Needle): choose any of the 8 records, tap to play its
+    generated Web Audio preview (no copyrighted songs)
 
 ## How to Run
 

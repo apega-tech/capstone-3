@@ -11,14 +11,14 @@ const seg = (t: number, a: number, b: number) => smoother((t - a) / (b - a));
 const bounceUp = (p: number) => { const h = p < .5 ? p * 2 : (1 - p) * 2; return 1 - 1.56 * h * h + .74 * h * h * h; };
 
 const products = [
-  { id: "OTR-001", title: "Midnight Sessions", artist: "The Blue Hour Quartet", genre: "Jazz / Blues", price: 32, year: 1972, badge: "Staff pick", stock: 8, tracks: ["Blue in the Dark", "Last Call", "A Room Upstairs"], note: "Smoky sax, brushed drums and the unmistakable sound of a room settling in for the night." },
-  { id: "OTR-002", title: "Softly, After Dark", artist: "Nina Vale", genre: "Soul / R&B", price: 34, year: 1978, badge: "New arrival", stock: 5, tracks: ["Softly", "The Other Side of Love", "After Dark"], note: "An unhurried blend of velvet vocals and deep-pocket soul. A record for the last light in the room." },
-  { id: "OTR-003", title: "Concrete Rhythms", artist: "The Borough Tapes", genre: "Hip-Hop", price: 30, year: 1996, badge: "Limited pressing", stock: 3, tracks: ["Corner Store", "Stairwell Echo", "No Transfers"], note: "Dusty breaks and looped fragments of city life, cut with the warmth of an old sampler." },
+  { id: "OTR-001", title: "Midnight Sessions", artist: "The Blue Hour Quartet", genre: "Jazz / Blues", price: 32, year: 1972, badge: "STAFF PICK", stock: 8, tracks: ["Blue in the Dark", "Last Call", "A Room Upstairs"], note: "Smoky sax, brushed drums and the unmistakable sound of a room settling in for the night." },
+  { id: "OTR-002", title: "Softly, After Dark", artist: "Nina Vale", genre: "Soul / R&B", price: 34, year: 1978, badge: "NEW", stock: 5, tracks: ["Softly", "The Other Side of Love", "After Dark"], note: "An unhurried blend of velvet vocals and deep-pocket soul. A record for the last light in the room." },
+  { id: "OTR-003", title: "Concrete Rhythms", artist: "The Borough Tapes", genre: "Hip-Hop", price: 30, year: 1996, badge: "LTD", stock: 3, tracks: ["Corner Store", "Stairwell Echo", "No Transfers"], note: "Dusty breaks and looped fragments of city life, cut with the warmth of an old sampler." },
   { id: "OTR-004", title: "The Quiet Divide", artist: "North of Nowhere", genre: "Rock / Alternative", price: 29, year: 1994, badge: "", stock: 7, tracks: ["Ridgeline", "Fever Map", "The Quiet Divide"], note: "Fuzzed-out guitars and wide-open arrangements that sound bigger with the speakers turned up." },
   { id: "OTR-005", title: "Electric Blue", artist: "Jules Mercer", genre: "Jazz / Blues", price: 27, year: 1968, badge: "", stock: 4, tracks: ["Electric Blue", "Two Stops Home", "Mercy Street"], note: "Loose, expressive electric blues that leave plenty of room for the strings to ring." },
-  { id: "OTR-006", title: "Night Transit", artist: "Violet Circuit", genre: "Hip-Hop", price: 31, year: 2001, badge: "New arrival", stock: 6, tracks: ["Platform Four", "Night Transit", "Through the Glass"], note: "Bass-heavy late-night instrumentals for watching the city slide past a rain-streaked window." },
+  { id: "OTR-006", title: "Night Transit", artist: "Violet Circuit", genre: "Hip-Hop", price: 31, year: 2001, badge: "NEW", stock: 6, tracks: ["Platform Four", "Night Transit", "Through the Glass"], note: "Bass-heavy late-night instrumentals for watching the city slide past a rain-streaked window." },
   { id: "OTR-007", title: "In Good Time", artist: "Cedar Ensemble", genre: "Jazz / Blues", price: 36, year: 1981, badge: "", stock: 0, tracks: ["In Good Time", "Low Ceiling", "Cedar Walk"], note: "A spacious, percussion-led session with the intimate feel of a seat right beside the kit." },
-  { id: "OTR-008", title: "Feedback Theory", artist: "Public Static", genre: "Rock / Alternative", price: 28, year: 1983, badge: "Limited pressing", stock: 2, tracks: ["Dead Air", "Fast Hands", "Feedback Theory"], note: "Urgent, frayed-at-the-edges punk that never waits for the room to catch up." },
+  { id: "OTR-008", title: "Feedback Theory", artist: "Public Static", genre: "Rock / Alternative", price: 28, year: 1983, badge: "LTD", stock: 2, tracks: ["Dead Air", "Fast Hands", "Feedback Theory"], note: "Urgent, frayed-at-the-edges punk that never waits for the room to catch up." },
 ].map((product, index) => ({ ...product, image: `/media/cover-${index}.webp` }));
 
 type Product = (typeof products)[number];
@@ -29,7 +29,7 @@ const moods = [
   { name: "Loud & Clear", genre: "Rock / Alternative", note: "Raw energy. Turn it up." },
 ];
 type Panel = "search" | "cart" | "checkout" | "order" | "product" | "contact" | null;
-const nav = [["Shop", "#shop"], ["Discover", "#discover"], ["Listening Room", "#listening"]];
+const nav = [["Discover", "#discover"], ["Shop", "#shop"], ["Listening Room", "#listening"]];
 const genres = moods.map((mood) => mood.genre);
 const money = (amount: number) => `$${amount.toFixed(2)}`;
 const wrap = "mx-auto w-full max-w-[1440px] px-5 sm:px-9 lg:px-16";
@@ -168,11 +168,12 @@ function Overlay({ title, onClose, children, drawer = false, receipt = false }: 
   </dialog>;
 }
 
-function NeedleStory({ onCue, onStop }: { onCue: () => void; onStop: () => void }) {
+function NeedleStory({ onCue, onStop }: { onCue: (item: Product) => void; onStop: () => void }) {
   // Tap-to-play: progress is driven by time (rAF), not scroll. One tap runs
   // the whole sleeve -> deck -> needle timeline; spin + 30s preview start
   // only once the needle has dropped (progress >= .97).
   const DURATION = 3800;
+  const [selected, setSelected] = useState(products[0]); // record chosen for the deck
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState<"idle" | "playing" | "done">("idle");
   const frameRef = useRef(0);
@@ -199,12 +200,21 @@ function NeedleStory({ onCue, onStop }: { onCue: () => void; onStop: () => void 
     const tick = (now: number) => {
       const p = Math.min(1, (now - start) / DURATION);
       setProgress(p);
-      if (p >= .97 && !cuedRef.current) { cuedRef.current = true; onCueRef.current(); }
+      if (p >= .97 && !cuedRef.current) { cuedRef.current = true; onCueRef.current(selected); }
       if (p < 1) frameRef.current = requestAnimationFrame(tick);
       else setStatus("done");
     };
     cancelAnimationFrame(frameRef.current);
     frameRef.current = requestAnimationFrame(tick);
+  }
+  function choose(item: Product) {
+    if (item.id === selected.id) return;
+    cancelAnimationFrame(frameRef.current);
+    onStop(); // stop any preview of the previous record; new one starts on tap
+    setSelected(item);
+    setProgress(0);
+    setStatus("idle");
+    cuedRef.current = false;
   }
   const step = (start: number, end: number) => {
     const t = Math.min(1, Math.max(0, (progress - start) / (end - start)));
@@ -216,22 +226,30 @@ function NeedleStory({ onCue, onStop }: { onCue: () => void; onStop: () => void 
   const phase = progress < .16 ? 0 : progress < .42 ? 1 : progress < .78 ? 2 : 3;
   const hint = status === "idle" ? "Tap the record to drop the needle" : status === "done" ? "Tap to replay" : null;
   return <section id="listening" aria-labelledby="needle-title" className="scroll-mt-18 bg-ink">
-    <div className="mx-auto flex max-w-[1440px] flex-col items-center px-5 pt-11 pb-9 text-center sm:pt-16">
+    <div className="mx-auto flex max-w-[1440px] flex-col items-start px-5 py-10 text-left sm:px-9 sm:py-14 lg:px-16">
       <p className={`${label} text-amber`}>Side A / The listening room</p>
-      <h2 id="needle-title" className={`${heading} mt-2.5 text-[clamp(3rem,7.5vw,6.8rem)]`}>Drop the needle<span className="text-amber">.</span></h2>
-      <div className="relative isolate mt-2 aspect-[3/2] w-full max-w-[min(60rem,max(29rem,calc((100svh_-_18rem)*1.5)))] overflow-hidden">
+      <h2 id="needle-title" className={`${heading} mt-2.5 text-[clamp(3rem,7.5vw,6.8rem)]`}>Drop the needle</h2>
+      <p className="mt-3 max-w-lg text-base text-muted">Pick a record, then tap it to drop the needle.</p>
+      <div role="group" aria-label="Choose a record to listen to" className="mt-4 grid w-full max-w-[60rem] grid-cols-4 gap-2 pb-2 self-center sm:grid-cols-8 sm:gap-3">
+        {products.map((item) => <button key={item.id} type="button" onClick={() => choose(item)} aria-pressed={selected.id === item.id} aria-label={`Listen to ${item.title} by ${item.artist}, ${item.genre}`} className={`group min-w-0 text-left transition ${selected.id === item.id ? "" : "opacity-60 hover:opacity-100"}`}>
+          <Photo src={item.image} alt="" className={`aspect-square w-full object-cover transition ${selected.id === item.id ? "ring-2 ring-amber" : "ring-1 ring-inset ring-paper/15 group-hover:ring-paper/40"}`} />
+          <span className={`mt-2 block truncate text-sm font-semibold ${selected.id === item.id ? "text-amber" : "text-paper"}`}>{item.title}</span>
+          <span className="block truncate font-mono text-xs text-muted">{item.artist} · {item.genre}</span>
+        </button>)}
+      </div>
+      <div className="relative isolate mt-2 aspect-[3/2] w-full self-center max-w-[min(60rem,max(29rem,calc((100svh_-_18rem)*1.5)))] overflow-hidden">
         <Photo src="/media/listening-deck.webp" alt="Overhead view of a vintage turntable set into warm, worn walnut" className="absolute inset-0 h-full w-full object-cover" />
         <div className="pointer-events-none absolute inset-0 z-30 [box-shadow:inset_0_0_22px_10px_rgba(8,8,7,.55)] sm:[box-shadow:inset_0_0_40px_16px_rgba(8,8,7,.5)]" />
         <div className="absolute inset-0" style={{ opacity: .65 + entry * .35 }}>
           <div className="absolute aspect-square w-[36.4%] -translate-x-1/2 -translate-y-1/2" style={{ left: `${23 + slide * 14 + move * 24.7 - (1 - entry) * 7}%`, top: `${51 - move * 3.6 - Math.sin(move * Math.PI) * 8}%`, scale: `${.86 + move * .26 - drop * .09}` }}>
-            <Disc className="absolute inset-0" image={products[0].image} spinning={progress >= .97} />
+            <Disc className="absolute inset-0" image={selected.image} spinning={progress >= .97} />
           </div>
           {/* Spindle pin poking through the center hole: fades in only as the
               disc center reaches the spindle (move -> 1), so before landing the
               photo's own pin shows and there is never a double pin. Dark outer
               ring reads as the hole, metallic center as the pin. */}
           <div aria-hidden="true" className="pointer-events-none absolute z-20 aspect-square w-[2.4%] min-w-[14px] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: "61.7%", top: "47.4%", opacity: Math.min(1, Math.max(0, (move - .82) / .18)), scale: `${.55 + Math.min(1, Math.max(0, (move - .82) / .18)) * .45}`, background: "radial-gradient(circle at 38% 34%, #fff9ea 0 10%, #e3dac6 20%, #a49b88 36%, #57503f 48%, #171410 56%, #0a0908 100%)", boxShadow: "0 1px 3px #000d, inset 0 0 2px #000a, 0 0 0 1px #00000066" }} />
-          <div className="absolute top-[51%] w-[32%] -translate-x-1/2 -translate-y-1/2" style={{ left: `${23 - (1 - entry) * 7}%` }}><Photo src={products[0].image} alt="Midnight Sessions vinyl sleeve" className="aspect-square w-full -rotate-7 border-r-2 border-b-2 border-[#473124] object-cover shadow-[0_8px_18px_rgba(0,0,0,.55)] brightness-[.94]" /></div>
+          <div className="absolute top-[51%] w-[32%] -translate-x-1/2 -translate-y-1/2" style={{ left: `${23 - (1 - entry) * 7}%` }}><Photo src={selected.image} alt={`${selected.title} vinyl sleeve`} className="aspect-square w-full -rotate-7 border-r-2 border-b-2 border-[#473124] object-cover shadow-[0_8px_18px_rgba(0,0,0,.55)] brightness-[.94]" /></div>
           <div className="absolute top-[21.7%] left-[84.64%] w-[9.375%] origin-[46%_1%]" style={{ transform: `rotate(${arm * 31}deg) scaleY(${1 - arm * .021 + needle * .021})` }}>
             <Photo src="/media/tonearm.webp" alt="" className="block aspect-[2/7] w-full drop-shadow-[2px_3px_2px_#000c]" />
           </div>
@@ -240,11 +258,11 @@ function NeedleStory({ onCue, onStop }: { onCue: () => void; onStop: () => void 
           {hint && <span className="absolute bottom-[7%] left-1/2 flex min-h-11 -translate-x-1/2 items-center gap-2 bg-ink/60 px-3 text-sm whitespace-nowrap text-paper"><Icon name="disc" size={16} /> {hint}</span>}
         </button>
       </div>
-      <div className="relative z-30 -mt-2 w-full max-w-[56rem]">
+      <div className="relative z-30 -mt-2 w-full max-w-[56rem] self-center">
         <div className="flex items-center gap-1.5" aria-hidden="true">{phases.map((name, index) => <span key={name} className={`h-px flex-1 ${index <= phase ? "bg-amber" : "bg-line"}`} />)}</div>
         <div className="mt-3 grid gap-x-6 gap-y-1 text-left sm:grid-cols-[1fr_auto] sm:items-start">
-          <div className="min-h-[4.25rem]"><p className={`${label} text-amber`}>{phases[phase]}</p>{progress > .91 ? <div className="mt-1 text-sm"><p className="font-semibold">Midnight Sessions · The Blue Hour Quartet</p><p className="mt-1 text-muted">{products[0].tracks.join(" / ")}</p></div> : <p className="mt-1 text-sm text-muted">{status === "idle" ? "Tap the record — it slides out, lands on the deck, and the needle drops." : "Following the record from sleeve to platter…"}</p>}</div>
-          <div className="flex flex-wrap gap-x-4">{status === "done" && <><button onClick={play} className="min-h-11 text-sm text-amber underline underline-offset-4">Replay</button><button onClick={onCue} className="min-h-11 text-sm text-amber underline underline-offset-4">Cue it up</button></>}<a href="#shop" className="inline-flex min-h-11 items-center gap-2 text-sm text-paper underline underline-offset-4 hover:text-amber">Skip to the shop <Icon name="right" size={15} /></a></div>
+          <div className="min-h-[4.25rem]"><p className={`${label} text-amber`}>{phases[phase]}</p>{progress > .91 ? <div className="mt-1 text-sm"><p className="font-semibold">{selected.title} · {selected.artist}</p><p className="mt-1 text-muted">{selected.tracks.join(" / ")}</p></div> : <p className="mt-1 text-sm text-muted">{status === "idle" ? `Tap ${selected.title} — it slides out, lands on the deck, and the needle drops.` : "Following the record from sleeve to platter…"}</p>}</div>
+          <div className="flex flex-wrap gap-x-4">{status === "done" && <><button onClick={play} className="min-h-11 text-sm text-amber underline underline-offset-4">Replay</button><button onClick={() => onCue(selected)} className="min-h-11 text-sm text-amber underline underline-offset-4">Cue it up</button></>}<a href="#shop" className="inline-flex min-h-11 items-center gap-2 text-sm text-paper underline underline-offset-4 hover:text-amber">Skip to the shop <Icon name="right" size={15} /></a></div>
         </div>
       </div>
     </div>
@@ -271,7 +289,6 @@ export default function App() {
   const touch = useRef<number | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [product, setProduct] = useState(products[0]);
-  const [revealed, setRevealed] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [query, setQuery] = useState("");
@@ -282,6 +299,7 @@ export default function App() {
   const [available, setAvailable] = useState(false);
   const [sort, setSort] = useState("featured");
   const [notice, setNotice] = useState("");
+  const [suppressed, setSuppressed] = useState(""); // card whose vinyl stays in sleeve after Add, until mouse leaves
   const [player, setPlayer] = useState<Product | null>(null);
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -294,9 +312,9 @@ export default function App() {
   const lines = products.filter((item) => cart[item.id]).map((item) => ({ product: item, quantity: cart[item.id] }));
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
   const subtotal = lines.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
-  const shipping = count ? (panel === "checkout" && delivery === "pickup" ? 0 : 6) : 0;
-  const tax = Math.round(subtotal * .08 * 100) / 100;
-  const total = subtotal + shipping + tax;
+  const shipping = 0; // always $0.00
+  const tax = 0;
+  const total = subtotal;
 
   useEffect(() => {
     if (!loader) { sessionStorage.setItem("otr-intro", "seen"); return; }
@@ -306,7 +324,7 @@ export default function App() {
   useEffect(() => {
     const update = () => {
       setScrolled(window.scrollY > 24);
-      const current = ["listening", "discover", "shop"].filter((id) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) <= 170).at(-1);
+      const current = ["discover", "shop", "listening"].filter((id) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) <= 170).at(-1);
       setActive(current ? `#${current}` : "");
     };
     update();
@@ -326,30 +344,35 @@ export default function App() {
   }, [menu]);
 
   useEffect(() => () => cancelAnimationFrame(swapRaf.current), []);
-  function changeCrate(direction: number) {
-    if (busy) return;
-    const next = (crate + direction + products.length) % products.length;
+  function goToCrate(next: number) {
+    if (busy || next === crate) return;
     if (!lift) { setCrate(next); return; }
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setCrate(next); return; }
-    stopAudio();
+    // Hero switching is silent: no preview, no mini player. Listening
+    // happens in Drop the Needle, where the record is chosen there.
     setSwapFrom(crate);
-    const DURATION = 1500;
+    const DURATION = 900;
     let swapped = false;
     const start = performance.now();
     const tick = (now: number) => {
       const p = Math.min(1, (now - start) / DURATION);
       if (!swapped && p >= .5) { swapped = true; setCrate(next); } // swap at the lowest point
       if (p < 1) { setSwapP(p); swapRaf.current = requestAnimationFrame(tick); }
-      else { setSwapP(null); cue(products[next]); } // music auto-starts as vinyl finishes pulling out
+      else setSwapP(null); // vinyl back out, silent — no music from the hero
     };
     setSwapP(0);
     swapRaf.current = requestAnimationFrame(tick);
   }
-  function view(item: Product) { setProduct(item); setQuantity(1); setRevealed(false); setPanel("product"); }
+  function changeCrate(direction: number) {
+    goToCrate((crate + direction + products.length) % products.length); // cycles all 8 records
+  }
+  function view(item: Product) { setNotice(""); setProduct(item); setQuantity(1); setPanel("product"); }
   function adjust(item: Product, delta: number) { setCart((prev) => ({ ...prev, [item.id]: Math.max(0, Math.min(item.stock, (prev[item.id] || 0) + delta)) })); }
   function add(item: Product, amount = 1) {
     if ((cart[item.id] || 0) + amount > item.stock) { setNotice("That’s every copy in the shop."); return; }
     adjust(item, amount);
+    (document.activeElement as HTMLElement | null)?.blur(); // release focus so vinyl slides back into sleeve
+    setSuppressed(item.id);
     setNotice(`${item.title} added to your bag.`);
   }
   function resetFilters() { setGenre(""); setArtist(""); setBudget(""); setAvailable(false); setQuery(""); setSort("featured"); }
@@ -398,15 +421,15 @@ export default function App() {
       (!budget || (budget === "under" ? item.price < 30 : budget === "middle" ? item.price >= 30 && item.price <= 34 : item.price > 34)) &&
       (!available || item.stock > 0) &&
       query.toLowerCase().split(/\s+/).every((word) => `${item.title} ${item.artist} ${item.genre}`.toLowerCase().includes(word))
-  ).sort((a, b) => sort === "low" ? a.price - b.price : sort === "high" ? b.price - a.price : sort === "artist" ? a.artist.localeCompare(b.artist) : sort === "new" ? Number(b.badge === "New arrival") - Number(a.badge === "New arrival") || b.id.localeCompare(a.id) : 0);
+  ).sort((a, b) => sort === "low" ? a.price - b.price : sort === "high" ? b.price - a.price : sort === "artist" ? a.artist.localeCompare(b.artist) : sort === "new" ? Number(b.badge === "NEW") - Number(a.badge === "NEW") || b.id.localeCompare(a.id) : 0);
   const searchMatches = products.filter((item) => draft.trim().toLowerCase().split(/\s+/).every((word) => `${item.title} ${item.artist} ${item.genre}`.toLowerCase().includes(word)));
-  const totals = (summary: { subtotal: number; shipping: number; tax: number; total: number }) => <dl className="space-y-2 font-mono text-sm"><div className="flex justify-between"><dt>Subtotal</dt><dd>{money(summary.subtotal)}</dd></div><div className="flex justify-between"><dt>Shipping estimate</dt><dd>{summary.shipping ? money(summary.shipping) : "Free"}</dd></div><div className="flex justify-between"><dt>Estimated tax</dt><dd>{money(summary.tax)}</dd></div><div className="flex justify-between border-t border-current/35 pt-3 text-base font-semibold"><dt>Total</dt><dd>{money(summary.total)}</dd></div></dl>;
+  const totals = (summary: { subtotal: number; shipping: number; tax: number; total: number }) => <dl className="space-y-2 font-mono text-sm"><div className="flex justify-between"><dt>Subtotal</dt><dd>{money(summary.subtotal)}</dd></div><div className="flex justify-between"><dt>Shipping</dt><dd>{money(0)}</dd></div><div className="flex justify-between border-t border-current/35 pt-3 text-base font-semibold"><dt>Total</dt><dd>{money(summary.total)}</dd></div></dl>;
 
   return <>
     <a href="#main" className="fixed top-2 left-2 z-[100] -translate-y-24 bg-amber px-4 py-3 text-ink focus:translate-y-0">Skip to content</a>
     <header className={`fixed inset-x-0 top-0 z-40 border-b transition-colors ${scrolled || menu ? "border-line bg-ink/98" : "border-paper/10 bg-ink/90"}`}>
       <div className={`${wrap} flex h-[72px] items-center justify-between gap-1 sm:gap-4`}>
-        <a href="#top" className="flex min-h-11 shrink-0 items-center gap-1.5 sm:gap-2.5" aria-label="Off the Record home"><Icon name="disc" size={25} /><span className="font-display text-[23px] leading-none font-semibold tracking-[.01em] sm:text-[27px]">OFF THE RECORD<span className="text-amber">.</span></span></a>
+        <a href="#top" className="flex min-h-11 shrink-0 items-center gap-1.5 sm:gap-2.5" aria-label="Off the Record home"><Icon name="disc" size={25} /><span className={`font-display text-[23px] leading-none font-semibold tracking-[.01em] transition-opacity duration-300 sm:text-[27px] ${scrolled ? "lg:opacity-100" : "lg:opacity-0"}`}>OFF THE RECORD<span className="text-amber">.</span></span></a>
         <nav aria-label="Main navigation" className="hidden items-center gap-7 lg:flex">{nav.map(([title, href]) => <a key={href} href={href} aria-current={active === href ? "location" : undefined} className={`flex min-h-11 items-center text-sm hover:text-amber ${active === href ? "text-amber" : "text-paper"}`}>{title}</a>)}</nav>
         <div className="flex items-center gap-1 sm:gap-3">
           <button onClick={openSearch} aria-label="Search records" className="hidden size-11 items-center justify-center hover:text-amber sm:inline-flex"><Icon name="search" /></button>
@@ -418,7 +441,7 @@ export default function App() {
     </header>
 
     <main id="main">
-      <section id="top" aria-labelledby="room-title" className="relative isolate flex min-h-svh flex-col justify-center overflow-hidden bg-ink pt-[72px] pb-8">
+      <section id="top" aria-labelledby="room-title" className="relative isolate flex min-h-[70svh] flex-col justify-center overflow-hidden bg-ink pt-[72px] pb-8">
         <div className="relative z-20 mx-auto w-full max-w-[90rem] px-4 pt-[clamp(1.75rem,5svh,3.75rem)] text-center">
           <p className={`${eyebrow} flex items-center justify-center gap-3`}><span aria-hidden="true" className="h-px w-4 bg-amber/55 sm:w-9" />Record shop<span aria-hidden="true" className="h-px w-4 bg-amber/55 sm:w-9" /></p>
           <h1 id="room-title" className="mt-4 whitespace-nowrap font-marquee text-[clamp(2rem,10.4vw,10rem)] leading-[.96] tracking-[-.035em] text-paper">OFF THE RECORD<span className="text-amber">.</span></h1>
@@ -431,7 +454,7 @@ export default function App() {
               <Photo src="/media/after-hours-room.webp" alt="An industrial lamp lights a walnut crate of vinyl sleeves beside a brushed-metal turntable" eager className="absolute inset-0 h-full w-full object-cover" />
               <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 [clip-path:inset(0_0_25.2%_0)]">
                 <div className={`absolute top-[57.2%] left-[39.2%] aspect-square w-[19.45%] origin-bottom ${crate === 0 && upAmt < .05 ? "opacity-0" : "opacity-100"}`} style={{ transform: `translate(${-5 * upAmt}%, ${-38 * upAmt}%) rotate(${-4 * upAmt - 1.2 * arc}deg) scale(${1 - .015 * arc})`, transition: busy ? "none" : "transform 500ms cubic-bezier(.22,1,.36,1), opacity 500ms cubic-bezier(.22,1,.36,1)" }}>
-                  <Disc spinning={outAmt > .85} image={featured.image} fadeImage={busy && swapP !== null && swapP >= .5 ? products[swapFrom].image : undefined} fadeOpacity={busy && swapP !== null && swapP >= .5 ? Math.max(0, 1 - (swapP - .5) / .09) : 0} className="absolute inset-[3%] brightness-95" style={{ transform: `translateX(${42 * outAmt}%)`, transition: busy ? "none" : `transform 600ms cubic-bezier(.22,1,.36,1) ${lift ? "120ms" : "0ms"}` }} />
+                  <Disc spinning={outAmt > .85} image={featured.image} fadeImage={busy && swapP !== null && swapP >= .5 ? products[swapFrom].image : undefined} fadeOpacity={busy && swapP !== null && swapP >= .5 ? Math.max(0, 1 - (swapP - .5) / .09) : 0} className="absolute inset-[3%] brightness-95" style={{ transform: `translateX(${50 * outAmt}%)`, transition: busy ? "none" : `transform 600ms cubic-bezier(.22,1,.36,1) ${lift ? "120ms" : "0ms"}` }} />
                   <Photo key={featured.id} src={featured.image} alt="" eager className="relative aspect-square w-full border-t border-r-2 border-[#9a7750] object-cover shadow-[3px_4px_14px_#000b] brightness-95" />
                   {busy && swapP !== null && swapP >= .5 && <Photo src={products[swapFrom].image} alt="" eager className="absolute inset-0 aspect-square w-full object-cover brightness-95" style={{ opacity: Math.max(0, 1 - (swapP - .5) / .09) }} />}
                 </div>
@@ -446,51 +469,55 @@ export default function App() {
             <div className="mx-auto grid max-w-sm grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-2 text-center sm:gap-3">
               <button onClick={() => changeCrate(-1)} disabled={busy} className={`${iconButton} rounded-full disabled:opacity-40`} aria-label="Previous record"><Icon name="left" size={17} /></button>
               <div className="relative" aria-live="polite">
-                <p className="font-mono text-[13px] uppercase tracking-[.06em] text-amber">In the crate / {String(crate + 1).padStart(2, "0")}</p>
+                <p className="font-mono text-[13px] uppercase tracking-[.06em] text-amber">In the crate / {String(crate + 1).padStart(2, "0")} of {String(products.length).padStart(2, "0")}</p>
                 <button onClick={() => view(featured)} disabled={busy} className="inline-flex min-h-11 items-center justify-center gap-1.5 text-sm font-semibold text-paper hover:text-amber disabled:opacity-60 sm:text-base" aria-label={`View ${featured.title}`}><span>{featured.title}</span><Icon name="diagonal" size={14} /></button>
               </div>
               <button onClick={() => changeCrate(1)} disabled={busy} className={`${iconButton} rounded-full disabled:opacity-40`} aria-label="Next record"><Icon name="right" size={17} /></button>
             </div>
-            {(lift || busy) && <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-line py-2 text-center"><p className="font-mono text-sm text-muted">{featured.artist} / {featured.genre} / {featured.id} <span className="text-amber">{money(featured.price)}</span></p><button className={primary} onClick={() => add(featured)} disabled={!featured.stock || busy}>{featured.stock ? "Add to cart" : "Sold out"}</button></div>}
+            {(lift || busy) && <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-line py-2 text-center"><p className="font-mono text-sm text-muted">{featured.artist} / {featured.genre} / {featured.id} <span className="text-amber">{money(featured.price)}</span></p><button className={primary} onClick={() => add(featured)} disabled={!featured.stock || busy}>{featured.stock ? "Add to bag" : "Sold out"}</button></div>}
           </div>
-        </div>
-        <div className="mx-auto mt-4 flex w-full max-w-2xl flex-wrap items-center justify-center gap-x-5 gap-y-1 px-5 text-center sm:mt-5">
-          <a href="#shop" className={primary}>Dig through the crates <Icon name="right" size={17} /></a>
-          <a href="#listening" className="inline-flex min-h-12 items-center justify-center gap-2 px-2 text-sm font-medium text-paper underline decoration-line decoration-1 underline-offset-[6px] transition hover:text-amber hover:decoration-amber"><Icon name="play" size={15} /> Enter the listening room</a>
         </div>
       </section>
 
-      <NeedleStory onCue={() => cue(products[0])} onStop={closePlayer} />
 
-      <section id="discover" className={`${wrap} scroll-mt-18 pt-14 pb-10 sm:pt-18 sm:pb-16`}>
-        <SectionTitle number="Discover" title="Find your frequency." description="Whatever your mood, there’s a record for it." />
+      <section id="discover" className={`${wrap} scroll-mt-18 py-10 sm:py-14`}>
+        <SectionTitle number="Discover" title="Find your frequency" description="Whatever your mood, there’s a record for it." />
         <div className="group/discover mt-0 grid snap-x snap-mandatory auto-cols-[minmax(270px,82%)] grid-flow-col gap-4 overflow-x-auto overflow-y-visible px-1 pt-40 pb-2 sm:grid-flow-row sm:grid-cols-2 sm:overflow-visible lg:grid-cols-4 lg:gap-6">
           {moods.map((mood, index) => { const cover = products.find((item) => item.genre === mood.genre)?.image ?? "/media/cover-0.webp"; const crate = `/media/crate-${index}.webp`; const count = products.filter((item) => item.genre === mood.genre).length; const backs = products.filter((item) => item.genre === mood.genre); return <a key={mood.name} href="#shop" onClick={() => { resetFilters(); setGenre(mood.genre); }} aria-label={`Dig the ${mood.name} crate, ${mood.genre}`} className="group relative min-w-0 snap-start transition duration-700 hover:z-20 focus-visible:z-20 lg:group-hover/discover:opacity-55 lg:hover:!opacity-100 lg:focus-visible:!opacity-100">
             {/* Drawing composition/motion, real skins: photographic lamp crop
                 hanging over the crate, photographic wood crate front. Sleeve
                 sits in the box, lifts out on hover, vinyl rolls out smooth. */}
             <div aria-hidden="true" className="relative mx-auto aspect-[5/6] w-full max-w-[320px]">
-              {/* Lamp cutout ONLY: tight crop on dome+stem (source x605-880,
-                  y42-178 of 1536x722; stem center x742 = crop center, so
-                  lamp axis = crate center). Screen blend + black crush kill
-                  the photo background; narrow linear feather at the edges.
-                  No rectangle, no ceiling beam, no circle. */}
-              <span className="absolute -top-[17%] left-1/2 z-40 aspect-[275/136] w-[47%] -translate-x-1/2 brightness-[.72] contrast-[1.08] saturate-[.95] transition duration-500 group-hover:brightness-[1.12] group-focus-visible:brightness-[1.12] motion-safe:group-hover:animate-[lamp-flicker_.55s_ease-out_1] max-lg:brightness-[.92]" style={{ backgroundImage: "url(/media/after-hours-room.webp)", backgroundSize: "559% 531%", backgroundPosition: "48% 7.2%", clipPath: "polygon(46% 0, 54% 0, 55% 12%, 62% 16%, 78% 30%, 90% 52%, 96% 78%, 97% 88%, 88% 96%, 50% 100%, 12% 96%, 3% 88%, 4% 78%, 10% 52%, 22% 30%, 38% 16%, 45% 12%)" }} />
+              {/* Pendant lamp seated in the room, not a cutout: same tight
+                  crop/size/position/brightness as before, but NO hard
+                  clip-path silhouette. Screen blend drops the photo's dark
+                  background into the section ink, a feathered mask fades
+                  every edge of the crop into the page, a soft warm shadow
+                  behind the dome and a cord fading up into the dark make
+                  it hang in the space instead of floating as a sticker. */}
+              <span aria-hidden="true" className="pointer-events-none absolute -top-[36%] left-1/2 z-[38] h-[20%] w-[2px] -translate-x-1/2" style={{ background: "linear-gradient(180deg, rgba(74,56,38,0), rgba(74,56,38,.85) 55%, rgba(46,34,22,.95))" }} />
+              <span aria-hidden="true" className="pointer-events-none absolute -top-[19%] left-1/2 z-[38] aspect-[275/136] w-[56%] -translate-x-1/2 rounded-[50%] opacity-60 blur-2xl" style={{ background: "radial-gradient(ellipse at 50% 55%, rgba(0,0,0,.55), rgba(0,0,0,0) 70%)" }} />
+              <span className="absolute -top-[17%] left-1/2 z-40 aspect-[275/136] w-[47%] -translate-x-1/2 mix-blend-screen brightness-[.72] contrast-[1.08] saturate-[1.08] transition duration-500 group-hover:brightness-[1.12] group-focus-visible:brightness-[1.12] motion-safe:group-hover:animate-[lamp-flicker_.55s_ease-out_1] max-lg:brightness-[.92]" style={{ backgroundImage: "url(/media/after-hours-room.webp)", backgroundSize: "559% 531%", backgroundPosition: "48% 7.2%", WebkitMaskImage: "linear-gradient(90deg, transparent 0%, black 16%, black 84%, transparent 100%), linear-gradient(180deg, transparent 0%, black 14%, black 86%, transparent 100%)", maskImage: "linear-gradient(90deg, transparent 0%, black 16%, black 84%, transparent 100%), linear-gradient(180deg, transparent 0%, black 14%, black 86%, transparent 100%)", WebkitMaskComposite: "source-in", maskComposite: "intersect" }} />
               {/* bulb glow: small, only at shade opening, ~20% */}
-              <span aria-hidden="true" className="pointer-events-none absolute top-[3.5%] left-1/2 z-[39] h-[4%] w-[34%] -translate-x-1/2 rounded-[50%] opacity-25 blur-md transition-opacity duration-500 group-hover:opacity-100 group-focus-visible:opacity-100 max-lg:opacity-70" style={{ background: "radial-gradient(ellipse at 50% 50%, rgba(255,238,214,.22), rgba(255,238,214,0) 72%)" }} />
+              <span aria-hidden="true" className="pointer-events-none absolute top-[3.5%] left-1/2 z-[39] h-[4%] w-[34%] -translate-x-1/2 rounded-[50%] opacity-25 blur-md transition-opacity duration-500 group-hover:opacity-100 group-focus-visible:opacity-100 max-lg:opacity-70" style={{ background: "radial-gradient(ellipse at 50% 50%, rgba(255,196,120,.22), rgba(255,196,120,0) 72%)" }} />
               {/* 2700K ambient pool BEHIND the crate only: warm-white light
                   fading into the dark, never over the artwork. Hover =
                   lamp on: pool deepens slightly and the scene itself
                   brightens (brightness on sleeve/crate below). No cone,
                   no triangle, no spotlight circle, no yellow overlay. */}
-              <span aria-hidden="true" className="pointer-events-none absolute inset-x-[-10%] top-[14%] bottom-[0%] z-0 opacity-70 blur-2xl transition-opacity duration-700 group-hover:opacity-100 group-focus-visible:opacity-100 max-lg:opacity-85" style={{ background: "radial-gradient(ellipse 72% 62% at 50% 56%, rgba(255,232,210,.08), rgba(255,232,210,.03) 55%, rgba(255,226,196,0) 78%)" }} />
+              <span aria-hidden="true" className="pointer-events-none absolute inset-x-[-10%] top-[14%] bottom-[0%] z-0 opacity-70 blur-2xl transition-opacity duration-700 group-hover:opacity-100 group-focus-visible:opacity-100 max-lg:opacity-85" style={{ background: "radial-gradient(ellipse 72% 62% at 50% 56%, rgba(255,183,102,.10), rgba(255,170,88,.04) 55%, rgba(255,158,72,0) 78%)" }} />
+              {/* subtle beam in the air: separate layer BEHIND records/crate,
+                  from lamp opening spreading to ~120% crate width, 8-12%
+                  warm amber-white, heavy blur, fades at lower end. Record
+                  illumination above is untouched. */}
+              <span aria-hidden="true" className="pointer-events-none absolute top-[2%] left-1/2 z-0 h-[58%] w-[120%] -translate-x-1/2 opacity-75 blur-[45px] transition-opacity duration-700 group-hover:opacity-100 group-focus-visible:opacity-100 max-lg:opacity-90"><span className="absolute inset-0" style={{ clipPath: "polygon(31% 0, 69% 0, 100% 100%, 0 100%)", background: "linear-gradient(180deg, rgba(255,186,105,.22), rgba(255,178,94,.13) 55%, rgba(255,168,82,0) 100%)" }} /></span>
               {/* back sleeves fanned in the box */}
               <Photo src={backs[1]?.image ?? cover} alt="" className="absolute top-[42%] left-[10%] z-0 aspect-square w-[58%] -rotate-6 object-cover brightness-[.82] contrast-[1.03] transition duration-700 ease-[cubic-bezier(.22,1,.36,1)] group-hover:-translate-x-[10%] group-hover:-rotate-[10deg] group-focus-visible:-translate-x-[10%] group-focus-visible:-rotate-[10deg] group-hover:brightness-[1.02] group-focus-visible:brightness-[1.02] max-lg:brightness-[.96]" />
               <Photo src={backs[2]?.image ?? cover} alt="" className="absolute top-[42%] right-[8%] z-0 aspect-square w-[58%] rotate-6 object-cover brightness-[.82] contrast-[1.03] transition duration-700 ease-[cubic-bezier(.22,1,.36,1)] group-hover:translate-x-[10%] group-hover:rotate-[10deg] group-focus-visible:translate-x-[10%] group-focus-visible:rotate-[10deg] group-hover:brightness-[1.02] group-focus-visible:brightness-[1.02] max-lg:brightness-[.96]" />
               {/* vinyl inside the sleeve; once the sleeve lifts clear of the
                   box it slides straight out sideways, ending side by side
                   with the sleeve, same center, half-overlapping (shop style) */}
-              <Disc spinning image={cover} className="absolute top-[40%] left-[21%] z-10 w-[58%] brightness-[1.0] transition delay-100 duration-700 group-hover:brightness-[1.16] group-focus-visible:brightness-[1.16] max-lg:brightness-[1.1] ease-[cubic-bezier(.18,.8,.24,1)] group-hover:translate-x-[28%] group-hover:-translate-y-[47%] group-focus-visible:translate-x-[28%] group-focus-visible:-translate-y-[47%] max-lg:translate-x-[16%] max-lg:-translate-y-[24%]" />
+              <Disc spinning image={cover} className="absolute top-[40%] left-[21%] z-10 w-[58%] brightness-[1.0] transition delay-100 duration-700 group-hover:brightness-[1.16] group-focus-visible:brightness-[1.16] max-lg:brightness-[1.1] ease-[cubic-bezier(.18,.8,.24,1)] group-hover:translate-x-[28%] group-hover:-translate-y-[47%] group-focus-visible:translate-x-[28%] group-focus-visible:-translate-y-[47%] max-lg:translate-x-[32%] max-lg:-translate-y-[24%]" />
               {/* sleeve in the box; hover = hero tap in miniature: lifts, shifts
                   left and tilts at a mini angle (-4deg) as the vinyl comes off */}
               <Photo src={cover} alt="" className="absolute top-[38%] left-[19%] z-20 aspect-square w-[62%] -rotate-2 object-cover shadow-[5px_9px_20px_rgba(0,0,0,.6)] brightness-[1.0] contrast-[1.02] transition duration-700 ease-[cubic-bezier(.22,1,.36,1)] origin-bottom group-hover:-translate-x-[23%] group-hover:-translate-y-[44%] group-hover:-rotate-4 group-hover:brightness-[1.22] group-hover:contrast-[1.04] group-focus-visible:-translate-x-[23%] group-focus-visible:-translate-y-[44%] group-focus-visible:-rotate-4 group-focus-visible:brightness-[1.22] group-focus-visible:contrast-[1.04] max-lg:-translate-x-[12%] max-lg:-translate-y-[22%] max-lg:-rotate-4 max-lg:brightness-[1.14]" />
@@ -499,73 +526,83 @@ export default function App() {
                   lamp, fading down. Illumination on object, not air. */}
               <span aria-hidden="true" className="pointer-events-none absolute top-[38%] left-[19%] z-[21] aspect-square w-[62%] -rotate-2 opacity-55 mix-blend-soft-light transition duration-700 ease-[cubic-bezier(.22,1,.36,1)] origin-bottom group-hover:-translate-x-[23%] group-hover:-translate-y-[44%] group-hover:-rotate-4 group-hover:opacity-100 group-focus-visible:-translate-x-[23%] group-focus-visible:-translate-y-[44%] group-focus-visible:-rotate-4 group-focus-visible:opacity-100 max-lg:-translate-x-[12%] max-lg:-translate-y-[22%] max-lg:-rotate-4 max-lg:opacity-80" style={{ background: "linear-gradient(180deg, rgba(255,240,222,1), rgba(255,240,222,.55) 42%, rgba(255,240,222,0) 78%)" }} />
               {/* real wood crate: photo texture on trapezoid front + rim */}
-              <div className="absolute inset-x-[1%] bottom-[6%] z-30 h-[27%] brightness-[.98] saturate-[.98] transition duration-700 group-hover:brightness-[1.18] group-hover:saturate-[1.04] group-focus-visible:brightness-[1.18] max-lg:brightness-[1.1]" style={{ clipPath: "polygon(2.5% 0,97.5% 0,100% 100%,0 100%)", backgroundImage: `linear-gradient(180deg, rgba(255,236,214,.34), rgba(255,236,214,.10) 34%, rgba(0,0,0,.38)), url(${crate})`, backgroundSize: "100% 100%, 152% 370%", backgroundPosition: "50% 50%, 50% 94%", boxShadow: "inset 0 2px 0 rgba(255,240,222,.55), inset 0 14px 18px rgba(255,232,205,.22), inset 0 -16px 22px rgba(0,0,0,.5)" }}>
+              <div className="absolute inset-x-[1%] bottom-[6%] z-30 h-[27%] brightness-[.98] saturate-[.98] transition duration-700 group-hover:brightness-[1.18] group-hover:saturate-[1.04] group-focus-visible:brightness-[1.18] max-lg:brightness-[1.1]" style={{ clipPath: "polygon(2.5% 0,97.5% 0,100% 100%,0 100%)", backgroundImage: `linear-gradient(180deg, rgba(255,204,140,.34), rgba(255,196,128,.10) 34%, rgba(0,0,0,.38)), url(${crate})`, backgroundSize: "100% 100%, 152% 370%", backgroundPosition: "50% 50%, 50% 94%", boxShadow: "inset 0 2px 0 rgba(255,214,158,.55), inset 0 14px 18px rgba(255,186,105,.22), inset 0 -16px 22px rgba(0,0,0,.5)" }}>
                 <span className="absolute inset-x-0 top-[33%] h-px bg-black/35" /><span className="absolute inset-x-0 top-[66%] h-px bg-black/35" />
-                <span className="absolute top-[16%] left-1/2 h-[13%] w-[34%] -translate-x-1/2 rounded-full bg-black/70 shadow-[inset_0_2px_5px_rgba(0,0,0,.8),0_1px_0_rgba(255,232,205,.14)]" />
+                <span className="absolute top-[16%] left-1/2 h-[13%] w-[34%] -translate-x-1/2 rounded-full bg-black/70 shadow-[inset_0_2px_5px_rgba(0,0,0,.8),0_1px_0_rgba(255,190,110,.14)]" />
                 <span className="absolute inset-x-0 bottom-[13%] text-center font-mono text-[10px] tracking-[.3em] text-[#e8dcc4]/55 uppercase">{mood.genre}</span>
               </div>
-              <span aria-hidden="true" className="pointer-events-none absolute inset-x-[2%] bottom-[1%] z-0 h-[7%] rounded-[50%] opacity-50 blur-lg transition-opacity duration-700 group-hover:opacity-100 group-focus-visible:opacity-100 max-lg:opacity-80" style={{ background: "radial-gradient(ellipse at 50% 50%, rgba(255,226,196,.16), rgba(255,224,190,0) 72%)" }} />
+              <span aria-hidden="true" className="pointer-events-none absolute inset-x-[2%] bottom-[1%] z-0 h-[7%] rounded-[50%] opacity-50 blur-lg transition-opacity duration-700 group-hover:opacity-100 group-focus-visible:opacity-100 max-lg:opacity-80" style={{ background: "radial-gradient(ellipse at 50% 50%, rgba(255,176,96,.18), rgba(255,164,80,0) 72%)" }} />
               <span className="pointer-events-none absolute inset-x-[10%] bottom-[2.5%] z-0 h-[5%] rounded-[50%] bg-black/70 blur-md" />
             </div>
-            <div className="relative z-10 px-1 pt-1 pb-4 text-center"><p className={`${label} text-amber`}>Crate 0{index + 1} · {count} records</p><h3 className={`${heading} mt-2 text-4xl`}>{mood.name}</h3><p className="mt-2 text-sm text-muted">{mood.note}</p></div>
+            <div className="relative z-10 px-1 pt-1 pb-4 text-left"><p className={`${label} text-amber`}>Crate 0{index + 1} · {count} records</p><h3 className={`${heading} mt-2 text-4xl`}>{mood.name}</h3><p className="mt-2 text-sm text-muted">{mood.note}</p></div>
           </a>; })}
         </div>
       </section>
-
-      <section id="shop" className={`${wrap} scroll-mt-18 py-16 sm:py-24`}>
-        <SectionTitle number="In the shop" title="Dig through the crates." description="From timeless classics to hidden gems. Find your next favorite record." />
+      <section id="shop" className={`${wrap} scroll-mt-18 py-10 sm:py-14`}>
+        <SectionTitle number="In the shop" title="Dig through the crates" description="New arrivals, used pressings, and records we won't shut up about." />
         <p className="mt-3 font-editorial text-xl text-amber italic">In the shop now — cue one up before you take it home.</p>
-        <div className="mt-7 grid grid-cols-2 gap-3 border-y border-line py-4 sm:grid-cols-3 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_auto]">
-          <label className="col-span-2 flex items-center gap-2 border border-line bg-panel px-3 sm:col-span-1"><Icon name="search" size={17} /><input className="min-h-11 w-full min-w-0 bg-transparent text-sm placeholder:text-muted" aria-label="Search catalogue" placeholder="Search records" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
-          <select className={field} aria-label="Filter by genre" value={genre} onChange={(event) => setGenre(event.target.value)}><option value="">All genres</option>{genres.map((value) => <option key={value}>{value}</option>)}</select>
-          <select className={field} aria-label="Filter by artist" value={artist} onChange={(event) => setArtist(event.target.value)}><option value="">All artists</option>{products.map((item) => <option key={item.id}>{item.artist}</option>)}</select>
-          <select className={field} aria-label="Filter by price" value={budget} onChange={(event) => setBudget(event.target.value)}><option value="">All prices</option><option value="under">Under $30</option><option value="middle">$30–$34</option><option value="above">Over $34</option></select>
-          <select className={field} aria-label="Sort records" value={sort} onChange={(event) => setSort(event.target.value)}><option value="featured">Featured</option><option value="low">Price: Low to High</option><option value="high">Price: High to Low</option><option value="artist">Artist: A–Z</option><option value="new">New arrivals</option></select>
-          <label className="flex min-h-11 items-center gap-2 px-1 text-sm"><input type="checkbox" className="size-4 accent-amber" checked={available} onChange={(event) => setAvailable(event.target.checked)} /> In stock only</label>
+        <div className="mt-7 grid gap-6 lg:grid-cols-[220px_1fr] lg:gap-10">
+          <aside aria-label="Catalogue filters" className="lg:sticky lg:top-24 lg:self-start">
+            <p className={`${label} mb-3 hidden text-amber lg:block`}>Filter the crates</p>
+            <div className="grid grid-cols-2 gap-3 border-y border-line py-4 sm:grid-cols-3 lg:flex lg:flex-col lg:gap-4 lg:border-y-0 lg:py-0">
+              <label className="col-span-2 flex items-center gap-2 border-b border-line px-1 sm:col-span-1 lg:col-span-auto"><Icon name="search" size={17} /><input className="min-h-11 w-full min-w-0 bg-transparent text-sm placeholder:text-muted" aria-label="Search catalogue" placeholder="Search records" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+              <label className="block"><span className={`${label} mb-1 hidden text-muted lg:block`}>Genre</span><select className="min-h-11 w-full border-0 border-b border-line bg-transparent px-1 text-sm text-paper" aria-label="Filter by genre" value={genre} onChange={(event) => setGenre(event.target.value)}><option value="">All genres</option>{genres.map((value) => <option key={value}>{value}</option>)}</select></label>
+              <label className="block"><span className={`${label} mb-1 hidden text-muted lg:block`}>Artist</span><select className="min-h-11 w-full border-0 border-b border-line bg-transparent px-1 text-sm text-paper" aria-label="Filter by artist" value={artist} onChange={(event) => setArtist(event.target.value)}><option value="">All artists</option>{products.map((item) => <option key={item.id}>{item.artist}</option>)}</select></label>
+              <label className="block"><span className={`${label} mb-1 hidden text-muted lg:block`}>Price</span><select className="min-h-11 w-full border-0 border-b border-line bg-transparent px-1 text-sm text-paper" aria-label="Filter by price" value={budget} onChange={(event) => setBudget(event.target.value)}><option value="">All prices</option><option value="under">Under $30</option><option value="middle">$30–$34</option><option value="above">Over $34</option></select></label>
+              <label className="block"><span className={`${label} mb-1 hidden text-muted lg:block`}>Sort</span><select className="min-h-11 w-full border-0 border-b border-line bg-transparent px-1 text-sm text-paper" aria-label="Sort records" value={sort} onChange={(event) => setSort(event.target.value)}><option value="featured">Featured</option><option value="low">Price: Low to High</option><option value="high">Price: High to Low</option><option value="artist">Artist: A–Z</option><option value="new">New arrivals</option></select></label>
+              <label className="flex min-h-11 items-center gap-2 px-1 text-sm"><input type="checkbox" className="size-4 accent-amber" checked={available} onChange={(event) => setAvailable(event.target.checked)} /> In stock only</label>
+            </div>
+          </aside>
+          <div className="min-w-0">
+            <div className="flex min-h-13 items-center justify-between gap-3"><p className={`${label} text-muted`} role="status">{filtered.length} {filtered.length === 1 ? "record" : "records"}</p>{(genre || artist || budget || available || query || sort !== "featured") && <button className="min-h-11 text-sm text-amber underline underline-offset-4" onClick={resetFilters}>Clear filters</button>}</div>
+            {filtered.length ? <div className="grid grid-cols-1 gap-x-4 gap-y-12 overflow-visible min-[380px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 lg:gap-x-6">
+              {filtered.map((item) => <article key={item.id} onMouseLeave={() => setSuppressed("")} className="group relative min-w-0 hover:z-30 focus-within:z-30">
+                <button onClick={() => view(item)} aria-label={`View ${item.title}`} className="relative isolate block aspect-square w-full overflow-visible text-left">
+                  <Disc spinning image={item.image} className={`absolute top-[6%] left-[6%] z-0 w-[88%] transition-all duration-700 ease-[cubic-bezier(.18,.8,.24,1)] ${suppressed === item.id ? "" : "group-hover:translate-x-[45%]"}`} />
+                  <Photo src={item.image} alt={`${item.title} cover`} className={`relative z-10 aspect-square w-full ring-1 ring-inset ring-paper/10 object-cover transition-all duration-500 ease-[cubic-bezier(.23,1,.32,1)] ${suppressed === item.id ? "" : "group-hover:-translate-x-[10%] group-hover:-rotate-2 group-hover:brightness-[1.03] group-hover:shadow-[0_18px_34px_rgba(0,0,0,.55)]"}`} />
+                  {(item.badge || !item.stock) && <span className="absolute top-2 left-2 z-20 border border-amber/70 bg-ink/85 px-2 py-1 font-mono text-xs font-semibold uppercase text-amber">{item.stock ? item.badge : "Sold out"}</span>}
+                  <span className="absolute right-2 bottom-2 z-20 grid size-9 place-items-center border border-paper/45 bg-ink/90"><Icon name="diagonal" size={16} /></span>
+                </button>
+                <div className="relative z-30 border-b border-line bg-ink pt-3 pb-2"><p className="text-sm text-muted">{item.artist}</p><h3 className={`${heading} mt-1 text-xl sm:text-2xl leading-tight`}><button onClick={() => view(item)} className="min-h-11 text-left hover:text-amber">{item.title}</button></h3><p className="font-mono text-sm text-muted">{item.genre}</p></div>
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0 py-1"><div><p className="font-mono text-sm text-amber">{money(item.price)}</p><p className="text-sm text-muted">{item.stock ? "In stock" : "Unavailable"}</p></div><button onClick={() => add(item)} disabled={!item.stock || (cart[item.id] || 0) >= item.stock} className={`${iconButton} gap-1 min-[550px]:w-auto min-[550px]:px-2`} aria-label={`Add ${item.title} to cart`}><Icon name="plus" size={16} /><span className="hidden font-mono text-sm min-[550px]:inline">Add</span></button></div>
+              </article>)}
+            </div> : <div className="grid justify-items-center border border-line bg-panel px-5 py-12 text-center"><Icon name="disc" size={38} /><h3 className={`${heading} mt-4 text-4xl`}>Nothing in this crate.</h3><p className="mt-2 text-muted">Try another title, artist, or a different filter.</p><button onClick={resetFilters} className={`${outline} mt-4`}>Reset filters</button></div>}
+          </div>
         </div>
-        <div className="flex min-h-13 items-center justify-between gap-3"><p className={`${label} text-muted`} role="status">{filtered.length} {filtered.length === 1 ? "record" : "records"}</p>{(genre || artist || budget || available || query || sort !== "featured") && <button className="min-h-11 text-sm text-amber underline underline-offset-4" onClick={resetFilters}>Clear filters</button>}</div>
-        {filtered.length ? <div className="grid grid-cols-1 gap-x-4 gap-y-12 overflow-visible min-[380px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
-          {filtered.map((item) => <article key={item.id} className="group relative min-w-0 hover:z-20 focus-within:z-20">
-            <button onClick={() => view(item)} aria-label={`View ${item.title}`} className="relative isolate block aspect-square w-full overflow-visible bg-panel text-left">
-              <Disc spinning image={item.image} className="absolute top-[6%] left-[6%] w-[88%] transition-all duration-700 ease-[cubic-bezier(.18,.8,.24,1)] group-hover:translate-x-[55%] group-focus-within:translate-x-[55%]" />
-              <Photo src={item.image} alt={`${item.title} cover`} className="relative z-10 aspect-square w-full border border-line object-cover transition-all duration-500 ease-[cubic-bezier(.23,1,.32,1)] group-hover:-translate-x-[10%] group-hover:-rotate-2 group-hover:brightness-[1.03] group-hover:shadow-[0_18px_34px_rgba(0,0,0,.55)] group-focus-within:-translate-x-[10%] group-focus-within:-rotate-2 group-focus-within:shadow-[0_18px_34px_rgba(0,0,0,.55)]" />
-              {(item.badge || !item.stock) && <span className="absolute top-2 left-2 z-20 bg-amber px-2 py-1 font-mono text-xs font-semibold uppercase text-ink">{item.stock ? item.badge : "Sold out"}</span>}
-              <span className="absolute right-2 bottom-2 z-20 grid size-9 place-items-center border border-paper/45 bg-ink/90"><Icon name="diagonal" size={16} /></span>
-            </button>
-            <div className="border-b border-line pt-3 pb-2"><p className="text-sm text-muted">{item.artist}</p><h3 className={`${heading} mt-1 text-[1.75rem] sm:text-4xl`}><button onClick={() => view(item)} className="min-h-11 text-left hover:text-amber">{item.title}</button></h3><p className="font-mono text-sm text-muted">{item.genre}</p></div>
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0 py-1"><div><p className="font-mono text-sm text-amber">{money(item.price)}</p><p className="text-sm text-muted">{item.stock ? "In stock" : "Unavailable"}</p></div><button onClick={() => add(item)} disabled={!item.stock || (cart[item.id] || 0) >= item.stock} className={`${iconButton} gap-1 min-[550px]:w-auto min-[550px]:px-2`} aria-label={`Add ${item.title} to cart`}><Icon name="plus" size={16} /><span className="hidden font-mono text-sm min-[550px]:inline">Add</span></button></div>
-          </article>)}
-        </div> : <div className="grid justify-items-center border border-line bg-panel px-5 py-12 text-center"><Icon name="disc" size={38} /><h3 className={`${heading} mt-4 text-4xl`}>Nothing in this crate.</h3><p className="mt-2 text-muted">Try another title, artist, or a different filter.</p><button onClick={resetFilters} className={`${outline} mt-4`}>Reset filters</button></div>}
       </section>
-
-
-      <section id="about" className={`${wrap} grid scroll-mt-18 items-center gap-8 py-16 sm:py-24 md:grid-cols-2 md:gap-14`}><Photo src="/media/editorial-2.webp" alt="Warmly lit record shop lined with wooden shelves" className="aspect-[1.45] w-full border border-line object-cover" /><div><p className={`${eyebrow} mb-3`}>About the shop</p><h2 className={`${heading} text-[clamp(3.3rem,6vw,6rem)]`}>More than a<br />record store.</h2><p className="mt-5 max-w-lg text-base leading-relaxed text-muted">OFF THE RECORD is a place for people who believe music deserves more than a quick skip. We believe in slowing down, discovering something unexpected, and finding records that stay with you.</p><p className="mt-3 max-w-lg text-base leading-relaxed text-muted">From timeless classics to overlooked gems, every record has a story worth hearing.</p></div></section>
+      <NeedleStory onCue={cue} onStop={closePlayer} />
+      <section id="about" className={`${wrap} scroll-mt-18 py-10 sm:py-14`}>
+        <div className="grid items-center gap-5 border-y border-line py-6 sm:grid-cols-[180px_1fr] sm:gap-8">
+          <Photo src="/media/editorial-2.webp" alt="Warmly lit record shop lined with wooden shelves" className="hidden aspect-[4/3] w-full border border-line object-cover sm:block" />
+          <div className="text-left"><p className={`${eyebrow} mb-2`}>About the shop</p><h2 className={`${heading} text-4xl sm:text-5xl`}>More than a record store</h2><p className="mt-3 max-w-2xl text-base leading-relaxed text-muted">A small shop for people who still flip through crates. No algorithms, no filler—just clean pressings, loud speakers, and records worth taking home.</p></div>
+        </div>
+      </section>
     </main>
 
     <footer className={`border-t border-line bg-panel ${player ? "pb-24" : ""}`}>
       <div className={`${wrap} grid gap-8 py-12 md:grid-cols-2`}>
         <div><a href="#top" className={`${heading} inline-block text-[clamp(3rem,7vw,6.3rem)]`}>Off the Record<span className="text-amber">.</span></a><p className="mt-2 text-base text-muted">Good music. No skips.</p><nav aria-label="Footer navigation" className="mt-3 flex flex-wrap gap-x-4">{[...nav, ["About", "#about"]].map(([title, href]) => <a key={href} className="inline-flex min-h-11 items-center text-sm hover:text-amber" href={href}>{title}</a>)}<button onClick={() => setPanel("contact")} className="min-h-11 text-sm hover:text-amber">Contact</button></nav></div>
-        <div className="md:justify-self-end"><h2 className={`${heading} text-4xl`}>Stay in the loop.</h2><p className="mt-2 text-base text-muted">New arrivals, good music, and the occasional hidden gem.</p><form className="mt-4 flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); setSubscribed(true); event.currentTarget.reset(); }}><input aria-label="Newsletter email" type="email" required placeholder="Email address" className={`${field} w-auto min-w-0 flex-1`} /><button className={primary}>Subscribe</button></form><p role="status" className="mt-2 text-sm text-muted">{subscribed ? "You’re on the list — first dibs on new arrivals." : "One note when new crates land. No noise."}</p><p className="mt-3 text-sm text-muted">Instagram / TikTok / Spotify · Links not yet available</p></div>
+        <div className="md:justify-self-end"><h2 className={`${heading} text-4xl`}>New crates, first dibs.</h2><p className="mt-2 text-base text-muted">We send one email when fresh vinyl hits the floor.</p><form className="mt-4 flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); setSubscribed(true); event.currentTarget.reset(); }}><input aria-label="Newsletter email" type="email" required placeholder="Email address" className={`${field} w-auto min-w-0 flex-1`} /><button className={primary}>Subscribe</button></form><p role="status" className="mt-2 text-sm text-muted">{subscribed ? "You’re on the list — first dibs on new arrivals." : "One note when new crates land. No noise."}</p><p className="mt-3 text-sm text-muted">Instagram / TikTok / Spotify · Links not yet available</p></div>
       </div>
       <div className={`${wrap} flex flex-wrap justify-between gap-3 border-t border-line py-5 text-sm text-muted`}><span>© Off the Record.</span><span>Stay off the record.</span></div>
     </footer>
 
-    {player && <aside aria-label="Mini player" className="fixed inset-x-0 bottom-0 z-30 border-t border-amber/55 bg-ink motion-safe:animate-[player-in_.3s_ease-out]"><style>{`@keyframes player-in{from{opacity:0;transform:translateY(100%)}to{opacity:1;transform:none}}`}</style><div className={`${wrap} flex min-h-17 items-center gap-3 py-2`}>
+    {player && <aside aria-label="Mini player" className="fixed inset-x-0 bottom-0 z-30 border-t border-amber/55 bg-ink motion-safe:animate-[player-in_.3s_ease-out]"><div className={`${wrap} flex min-h-17 items-center gap-3 py-2`}>
       <Photo key={player.id} src={player.image} alt="" className="size-11 object-cover" /><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{player.tracks[0]} · {player.artist}</p><p className="text-sm text-amber">{playing ? "Now playing" : "Paused"} · {player.genre}</p></div><button onClick={togglePlay} className={iconButton} aria-label={playing ? "Pause preview" : "Play preview"}><Icon name={playing ? "pause" : "play"} /></button><progress aria-label="Playback progress" value={progress} max={30} className="hidden w-20 accent-amber sm:block" /><label className="hidden items-center gap-1 text-muted sm:flex"><Icon name="volume" /><input type="range" min={0} max={1} step={.01} value={volume} aria-label="Preview volume" className="w-16 accent-amber" onChange={(event) => { const value = Number(event.target.value); setVolume(value); if (audio.current) audio.current.master.gain.value = value * value * .9; }} /></label><button onClick={closePlayer} className={iconButton} aria-label="Close mini player"><Icon name="close" /></button>
     </div></aside>}
 
     {panel && <Overlay key={panel} title={panel === "product" ? product.title : panel} onClose={() => setPanel(null)} drawer={panel === "cart"} receipt={panel === "checkout" || panel === "order"}>
       {panel === "search" && <>
-        <p className={eyebrow}>The collection</p><h2 className={`${heading} mt-2 pr-12 text-5xl`}>Find a record.</h2>
+        <p className={eyebrow}>The collection</p><h2 className={`${heading} mt-2 pr-12 text-5xl`}>Find a record</h2>
         <form onSubmit={applySearch} className="mt-5 flex flex-wrap gap-2"><input type="search" data-initial-focus aria-label="Search by title, artist, or genre" placeholder="Title, artist, or genre" className={`${field} min-w-[150px] flex-1`} value={draft} onChange={(event) => setDraft(event.target.value)} /><button className={primary}>Search <Icon name="right" size={15} /></button></form>
         <p className="mt-4 font-mono text-sm text-muted" role="status">{draft.trim() ? `${searchMatches.length} matching records` : "A few records to get started"}</p>
         <ul className="mt-2 divide-y divide-line">{searchMatches.slice(0, 4).map((item) => <li key={item.id}><button onClick={() => view(item)} className="flex min-h-14 w-full items-center gap-3 py-2 text-left hover:text-amber"><Photo src={item.image} alt="" className="size-10 object-cover" /><span className="flex-1">{item.title} <span className="block text-sm text-muted">{item.artist}</span></span><Icon name="diagonal" size={16} /></button></li>)}</ul>
       </>}
       {panel === "product" && <>
         <div className="grid gap-6 pt-10 md:grid-cols-2 md:pt-5">
-          <button className="group relative isolate aspect-square self-start overflow-hidden border border-line bg-ink text-left" onClick={() => setRevealed(!revealed)} aria-label={revealed ? "Return vinyl to sleeve" : "Reveal vinyl from sleeve"} aria-pressed={revealed}>
-            <Disc image={product.image} className={`absolute top-[8%] right-[-6%] w-[82%] transition-transform duration-500 ${revealed ? "translate-x-0" : "-translate-x-[35%]"}`} spinning={revealed} /><Photo key={product.id} src={product.image} alt={`${product.title} cover`} className={`relative aspect-square w-full object-cover transition-transform duration-500 ${revealed ? "-translate-x-[36%] scale-[.85]" : ""}`} /><span className="absolute bottom-3 left-3 flex min-h-10 items-center bg-ink px-3 font-mono text-sm text-amber">{revealed ? "Return to sleeve" : "Reveal the vinyl"}</span>
-          </button>
+          <div className="relative isolate aspect-square self-start overflow-hidden border border-line bg-ink">
+            <Photo key={product.id} src={product.image} alt={`${product.title} cover`} className="relative aspect-square w-full object-cover" />
+          </div>
           <div><p className={`${label} text-amber`}>{product.id} / 12″ LP</p><h2 className={`${heading} mt-3 text-[clamp(3.1rem,6vw,6rem)]`}>{product.title}</h2><p className="mt-2 text-lg text-muted">{product.artist}</p>
             <dl className="my-5 grid grid-cols-2 gap-3 border-y border-line py-4 font-mono text-sm">{[["Release year", product.year], ["Genre", product.genre], ["Format", "12″ LP / 33⅓ RPM"], ["Condition", "Near mint"], ["Catalogue", product.id], ["Availability", product.stock ? `${product.stock} in the shop` : "Sold out"]].map(([key, value]) => <div key={key}><dt className="text-muted">{key}</dt><dd className="mt-1">{value}</dd></div>)}</dl>
             <p className="font-mono text-2xl text-amber">{money(product.price)}</p>
@@ -576,30 +613,30 @@ export default function App() {
         <div className="mt-8 grid gap-6 border-t border-line pt-5 sm:grid-cols-2"><div><h3 className={`${heading} text-3xl`}>Side A / Track list</h3><ol className="mt-2 divide-y divide-line font-mono text-sm">{product.tracks.map((track, index) => <li key={track} className="py-2">0{index + 1} / {track}</li>)}</ol><button onClick={() => cue(product)} className={`${outline} mt-3`}><Icon name="play" size={15} /> Cue it up</button><p className="mt-2 text-sm text-muted">Thirty seconds from the listening room, crackle and all.</p></div><div><h3 className={`${heading} text-3xl`}>On this record</h3><p className="mt-2 text-base text-muted">{product.note}</p><h3 className={`${heading} mt-5 text-3xl`}>Related records</h3>{products.filter((item) => item.id !== product.id && item.genre === product.genre).concat(products.filter((item) => item.id !== product.id && item.genre !== product.genre)).slice(0, 2).map((item) => <button key={item.id} onClick={() => view(item)} className="flex min-h-11 items-center gap-2 text-left text-sm text-amber">{item.title} <Icon name="diagonal" size={14} /></button>)}</div></div>
       </>}
       {panel === "cart" && <>
-        <p className={`${label} text-amber`}>Off the Record / {count} {count === 1 ? "record" : "records"}</p><h2 className={`${heading} mt-3 text-6xl`}>Your bag.</h2>
+        <p className={`${label} text-amber`}>Off the Record / {count} {count === 1 ? "record" : "records"}</p><h2 className={`${heading} mt-3 text-6xl`}>Your bag</h2>
         {!count ? <div className="mt-8 border-y border-line py-10"><Icon name="disc" size={42} /><p className="mt-4 text-lg">Your bag is empty.</p><p className="mt-2 text-sm text-muted">There’s always another record to discover.</p><a href="#shop" onClick={() => setPanel(null)} className={`${primary} mt-5`}>Continue digging <Icon name="right" size={16} /></a></div> : <>
           <ul className="my-6 divide-y divide-line border-y border-line">{lines.map(({ product: item, quantity: qty }) => <li key={item.id} className="grid grid-cols-[55px_1fr_auto] gap-3 py-4"><Photo src={item.image} alt="" className="size-[55px] object-cover" /><div><p className="font-semibold">{item.title}</p><p className="text-sm text-muted">{item.artist}</p><p className="mt-1 font-mono text-sm text-muted">{money(item.price)} each</p><div className="mt-2 flex flex-wrap items-center gap-2"><button className={iconButton} onClick={() => adjust(item, -1)} aria-label={`Decrease ${item.title} quantity`}><Icon name="minus" size={15} /></button><span className="font-mono text-sm">{qty}</span><button className={iconButton} disabled={qty >= item.stock} onClick={() => adjust(item, 1)} aria-label={`Increase ${item.title} quantity`}><Icon name="plus" size={15} /></button><button className="min-h-11 text-sm text-muted underline hover:text-amber" onClick={() => setCart((prev) => ({ ...prev, [item.id]: 0 }))}>Remove</button></div></div><p className="font-mono text-sm text-amber">{money(item.price * qty)}</p></li>)}</ul>
-          {totals({ subtotal, shipping, tax, total })}<p className="mt-3 text-sm text-muted">Shipping and tax figured at the counter.</p><button onClick={() => { setDelivery("standard"); setPanel("checkout"); }} className={`${primary} mt-5 w-full`}>Checkout <Icon name="right" size={17} /></button><button onClick={() => setPanel(null)} className={`${outline} mt-2 w-full`}>Continue digging</button>
+          {totals({ subtotal, shipping, tax, total })}<p className="mt-3 text-sm text-muted">Shipping is $0.00.</p><button onClick={() => { setDelivery("standard"); setPanel("checkout"); }} className={`${primary} mt-5 w-full`}>Checkout <Icon name="right" size={17} /></button><button onClick={() => setPanel(null)} className={`${outline} mt-2 w-full`}>Continue digging</button>
         </>}
       </>}
       {(panel === "checkout" || panel === "order") && <div className="font-mono">
-        <p className="font-editorial text-lg italic">Off the Record.</p><h2 className={`${heading} mt-3 pr-10 text-5xl`}>{panel === "order" ? "Another record found its home." : "Thanks for digging."}</h2><p className="mt-3 border-b border-dashed border-[#715d49] pb-4 text-sm">{panel === "order" ? `Thanks for shopping OFF THE RECORD. Order ${order?.id ?? ""} — keep this receipt.` : "Receipt paper, real records. Fill it in and we’ll pull your stack from the crates."}</p>
+        <p className="font-editorial text-lg italic">Off the Record.</p><h2 className={`${heading} mt-3 pr-10 text-5xl`}>{panel === "order" ? "Pulled from the crate." : "Thanks for digging."}</h2><p className="mt-3 border-b border-dashed border-[#715d49] pb-4 text-sm">{panel === "order" ? `Thanks for shopping OFF THE RECORD. Order ${order?.id ?? ""} — keep this receipt.` : "Receipt paper, real records. Fill it in and we’ll pull your stack from the crates."}</p>
         {panel === "checkout" && <form onSubmit={placeOrder} className="mt-4 grid gap-4 text-sm">
           <fieldset className="grid gap-2"><legend className="mb-2 font-bold">Contact</legend><label>Email<input required type="email" placeholder="you@example.com" className="mt-1 min-h-11 w-full border border-[#715d49] bg-[#fff7e8] px-3" /></label></fieldset>
           <fieldset className="grid gap-2 sm:grid-cols-2"><legend className="mb-2 font-bold">Shipping</legend><label>Name<input required placeholder="Your name" className="mt-1 min-h-11 w-full border border-[#715d49] bg-[#fff7e8] px-3" /></label><label>Postal code<input required placeholder="10001" className="mt-1 min-h-11 w-full border border-[#715d49] bg-[#fff7e8] px-3" /></label><label className="sm:col-span-2">Street address<input required placeholder="33 Record Row" className="mt-1 min-h-11 w-full border border-[#715d49] bg-[#fff7e8] px-3" /></label></fieldset>
-          <label className="font-bold">Delivery<select className="mt-1 min-h-11 w-full border border-[#715d49] bg-[#fff7e8] px-3 font-normal normal-case" value={delivery} onChange={(event) => setDelivery(event.target.value)}><option value="standard">Standard shipping · $6.00</option><option value="pickup">In-store pickup · Free</option></select></label>
+          <label className="font-bold">Delivery<select className="mt-1 min-h-11 w-full border border-[#715d49] bg-[#fff7e8] px-3 font-normal normal-case" value={delivery} onChange={(event) => setDelivery(event.target.value)}><option value="standard">Standard shipping · $0.00</option><option value="pickup">In-store pickup · $0.00</option></select></label>
           <div className="border-t border-dashed border-[#715d49] pt-3"><h3 className="font-bold">Order summary</h3><ul className="my-3 space-y-2">{lines.map(({ product: item, quantity: qty }) => <li key={item.id} className="flex justify-between gap-2"><span>{qty} × {item.title}<br /><span>{item.id}</span></span><span>{money(item.price * qty)}</span></li>)}</ul>{totals({ subtotal, shipping, tax, total })}</div>
           <button disabled={!count} className={`${primary} !border-ink !bg-ink !text-paper hover:!bg-[#322417]`}>Place order <Icon name="right" size={16} /></button>
           <button type="button" className="min-h-11 underline" onClick={() => setPanel("cart")}>Back to bag</button>
         </form>}
         {panel === "order" && order && <><h3 className="mt-4 font-bold uppercase">Order summary</h3><ul className="my-4 space-y-2 text-sm">{order.lines.map(({ product: item, quantity: qty }) => <li key={item.id} className="flex justify-between gap-2"><span>{qty} × {item.title} / {item.id}</span><span>{money(item.price * qty)}</span></li>)}</ul>{totals(order)}<p className="mt-4 text-sm">Your records are being pulled from the crates.</p><a href="#shop" onClick={() => setPanel(null)} className={`${primary} mt-5 !border-ink !bg-ink !text-paper`}>Back to shop <Icon name="right" size={16} /></a></>}
       </div>}
-      {panel === "contact" && <><p className={eyebrow}>Off the Record</p><h2 className={`${heading} mt-3 text-5xl`}>Contact.</h2><p className="mt-4 max-w-prose text-base text-muted">Questions about a record? Ask at the counter — new crates land every week, and the listening room is always open.</p></>}
+      {panel === "contact" && <><p className={eyebrow}>Off the Record</p><h2 className={`${heading} mt-3 text-5xl`}>Contact</h2><p className="mt-4 max-w-prose text-base text-muted">Questions about a record? Ask at the counter — new crates land every week, and the listening room is always open.</p></>}
     </Overlay>}
 
     <div className={`pointer-events-none fixed right-4 z-40 max-w-[calc(100%-2rem)] ${player ? "bottom-22" : "bottom-4"}`} role="status">{notice && !panel && <span className="flex items-center gap-2 border border-amber bg-ink px-4 py-3 text-sm text-paper"><Icon name="check" size={16} />{notice}</span>}</div>
     {loader && <div className="fixed inset-0 z-[90] grid place-items-center bg-ink animate-[intro_1.55s_ease-in_both]" aria-label="Needle-drop introduction">
-      <div className="relative grid justify-items-center gap-3"><div className="relative aspect-square w-40 sm:w-48"><Disc className="absolute inset-0" image={products[0].image} spinning /><span className="absolute -top-2 right-1 h-24 w-1 origin-top rounded bg-[#a99b87] animate-[needle_1.1s_ease-in-out_both]" /></div><p className={`${heading} mt-2 text-5xl`}>Off the Record<span className="text-amber">.</span></p><p className={eyebrow}>Drop the needle.</p><span className="mt-1 h-px w-20 origin-left bg-amber animate-[loader-bar_1.3s_linear_both]" /></div><button onClick={() => setLoader(false)} className={`${outline} absolute right-5 bottom-5`}>Skip intro <Icon name="right" size={15} /></button>
+      <div className="relative grid justify-items-center gap-3"><div className="relative aspect-square w-40 sm:w-48"><Disc className="absolute inset-0" image={products[0].image} spinning /><span className="absolute -top-2 right-1 h-24 w-1 origin-top rounded bg-[#a99b87] animate-[needle_1.1s_ease-in-out_both]" /></div><p className={`${heading} mt-2 text-5xl`}>Off the Record</p><p className={eyebrow}>Drop the needle.</p><span className="mt-1 h-px w-20 origin-left bg-amber animate-[loader-bar_1.3s_linear_both]" /></div>
     </div>}
   </>;
 }
